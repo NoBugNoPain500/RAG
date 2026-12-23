@@ -176,8 +176,10 @@ Khi dựng graph, `parent_id` có thể thành cạnh `PART_OF` và `next_id` th
 | Tình huống | Xử lý |
 |---|---|
 | Thiếu front matter, hoặc thiếu `document_id` | Báo lỗi kèm tên file, không ghi output cho file đó |
-| Trùng `chunk_id` | Báo lỗi kèm ID và số dòng, không tự thêm hậu tố |
-| Số khoản nhảy hoặc lặp trong một Điều | Cảnh báo, vẫn xử lý; nếu lặp gây trùng ID thì theo dòng trên |
+| Trùng số Điều | Báo lỗi kèm ID và số dòng, không tự thêm hậu tố |
+| Số khoản nhảy hoặc lặp trong một Điều | Cảnh báo, vẫn xử lý; khoản/điểm/tiết lặp (trích luật khác, biểu mẫu) thêm hậu tố `_2`, `_3` theo thứ tự xuất hiện |
+| Header `Khoản N` | Là mốc khoản của Điều đang đọc. Điều có header này thì dòng `1.` khác không mở khoản mới. Số khoản chỉ có trong header thì luôn tách khoản để không mất số |
+| Điểm `a)` và tiết `i.` cùng mức thụt lề | Tiết và gạch đầu dòng đứng sau một điểm thuộc về điểm đó |
 | Header không nhận ra là Chương, Mục hay Điều | Coi là mục (`section`), ghi cảnh báo |
 | Một câu đơn dài hơn `max_words` | Giữ nguyên câu, ghi cảnh báo |
 

@@ -44,7 +44,7 @@ df -h /workspace
 python3 --version
 ```
 
-- `nvidia-smi` phải hiện tên GPU. Model mặc định cần khoảng 32 GB VRAM (ví dụ RTX 5090). Ít hơn thì xem bảng chọn model trong `chay-tren-may-cuda.md`.
+- `nvidia-smi` phải hiện tên GPU. Model mặc định cần khoảng 32 GB VRAM (ví dụ RTX 27570). Ít hơn thì xem bảng chọn model trong `chay-tren-may-cuda.md`.
 - Cột `Avail` nên từ 50 GB trở lên.
 - Nên dùng Python 3.12. Bản 3.15 chưa cài được `sentence-transformers`.
 
@@ -212,7 +212,7 @@ source /workspace/tools/start.sh
 python -m chunking.cli
 ```
 
-Đọc `data/*.md`, ghi vào `output/chunks`. Cả 4 tài liệu phải báo `ĐẠT`, tổng cộng 612 chunk, trong đó 509 chunk lá (loại sẽ đưa cho LLM đọc).
+Đọc `data/*.md`, ghi vào `output/chunks`. Cả 21 tài liệu phải báo `ĐẠT`, tổng cộng 3283 chunk, trong đó 2757 chunk lá (loại sẽ đưa cho LLM đọc).
 
 ### B2. Tạo vector
 
@@ -220,7 +220,7 @@ python -m chunking.cli
 EMBEDDING_MODE=cuda python -m vectorstore.index
 ```
 
-Ghi vào `qdrant_data`. Phải kết thúc bằng `Xong: Qdrant có 612 chunk.` Lần đầu có tải thêm model embedding nhỏ. Dòng cảnh báo về `HF_TOKEN` bỏ qua được.
+Ghi vào `qdrant_data`. Phải kết thúc bằng `Xong: Qdrant có 3283 chunk.` Lần đầu có tải thêm model embedding nhỏ. Dòng cảnh báo về `HF_TOKEN` bỏ qua được.
 
 ### B3. Chạy thử 10 chunk
 
@@ -230,9 +230,9 @@ ollama ps
 ```
 
 - Lần đầu im lặng một lúc sau `Loading weights`, vì model đang được nạp vào GPU.
-- Xong thì có dòng `Đã ghi ... cặp tên, ... cụm vào .... Còn 499 chunk chưa làm`.
+- Xong thì có dòng `Đã ghi ... cặp tên, ... cụm vào .... Còn 2747 chunk chưa làm`.
 - `ollama ps` phải ghi `100% GPU`.
-- Dòng `real` là thời gian chạy. Nhân với 51 để ước lượng phần đọc chunk ở B4; sau đó còn gộp tên và viết báo cáo cụm.
+- Dòng `real` là thời gian chạy. Nhân với 276 để ước lượng phần đọc chunk ở B4; sau đó còn gộp tên và viết báo cáo cụm.
 
 Xem quan hệ LLM rút ra:
 
@@ -251,7 +251,7 @@ So với luật trước khi chạy hết:
 
 Cột cuối (`issue`) có chữ nghĩa là dòng đó sẽ bị loại. Cột đó trống không có nghĩa là dòng đó đúng.
 
-### B4. Chạy toàn bộ 509 chunk
+### B4. Chạy toàn bộ 2757 chunk
 
 ```bash
 nohup python -u -m graph.export_csv --urls http://localhost:11434/v1 --model $MODEL --parallel 2 > /workspace/export.log 2>&1 &
@@ -276,7 +276,7 @@ tail -5 /workspace/export.log
 python -c "import csv,collections; print(collections.Counter(r['status'] for r in csv.DictReader(open('../output/graph_csv/csv/chunks.csv', encoding='utf-8-sig'))))"
 ```
 
-Đạt khi có `Counter({'ok': 509})` và log không có `Có N lỗi`. Chưa đạt thì **chạy lại đúng lệnh `nohup` ở trên**, chunk đã xong không làm lại.
+Đạt khi có `Counter({'ok': 2757})` và log không có `Có N lỗi`. Chưa đạt thì **chạy lại đúng lệnh `nohup` ở trên**, chunk đã xong không làm lại.
 
 ### B5. Kiểm tra CSV
 
@@ -305,7 +305,7 @@ Có thể sửa CSV rồi làm tiếp B6, không cần chạy lại LLM. Nhưng 
 python -m graph.build_from_csv
 ```
 
-Thay toàn bộ graph cũ trong Neo4j. Phải kết thúc bằng `Đã ghi Neo4j: 4 Document, 612 Chunk, ...`.
+Thay toàn bộ graph cũ trong Neo4j. Phải kết thúc bằng `Đã ghi Neo4j: 21 Document, 3283 Chunk, ...`.
 
 ```bash
 python -m graph.search "Người lao động bị tai nạn lao động được bồi thường bao nhiêu?"
@@ -351,15 +351,15 @@ ls ../output/graph_csv/cache/extractions | wc -l
 ls ../output/graph_csv/csv
 ```
 
-Số ở lệnh thứ hai là số chunk LLM đã đọc xong, đủ là 509.
+Số ở lệnh thứ hai là số chunk LLM đã đọc xong, đủ là 2757.
 
 **3. Làm tiếp:**
 
 | Tình trạng | Làm gì |
 |---|---|
 | Chưa có `qdrant_data` | Làm từ B1 |
-| Chưa đủ 509, hoặc chưa có `communities.csv` | Chạy lại lệnh `nohup` ở B4, nó làm tiếp phần còn thiếu |
-| Đủ 509 và có `communities.csv` | Làm B5, B6 |
+| Chưa đủ 2757, hoặc chưa có `communities.csv` | Chạy lại lệnh `nohup` ở B4, nó làm tiếp phần còn thiếu |
+| Đủ 2757 và có `communities.csv` | Làm B5, B6 |
 | Đã dựng graph xong từ trước | Không phải làm gì, graph vẫn còn. Gõ thử lệnh `graph.search` ở B6 |
 
 **Có mã nguồn mới trên GitHub:**

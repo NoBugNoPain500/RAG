@@ -81,7 +81,9 @@ class Chunker:
         first = start or lines[0].no
         chunk = self.add(cid, level, path, text, parent, leads, first,
                          lines[-1].no if lines else first)
-        if count_words(text) <= self.max_words:
+        # Số khoản chỉ có trong header thì phải tách, nếu không chunk Điều sẽ mất số khoản.
+        unnumbered = node is not None and any(i.kind == "khoan" and i.unnumbered for i in node.items)
+        if count_words(text) <= self.max_words and not unnumbered:
             return chunk
 
         has_parts = node is not None and (node.items or node.tail)
@@ -99,7 +101,7 @@ class Chunker:
     def split_structure(self, chunk, path, node, leads):
         cid, children = chunk["chunk_id"], []
         lead = strip_blank(node.lead)
-        if len(lead) == 1 and lead[0].text.rstrip().rstrip("*").endswith(":"):
+        if len(lead) == 1 and is_heading(lead[0].text):
             chunk["lead_text"] = to_text(lead)
             leads = leads + [chunk["lead_text"]]
         elif lead:
@@ -120,7 +122,7 @@ class Chunker:
             single = group[0] if len(group) == 1 else None
             lines = [l for item in group for l in item.lines]
             title = single.title if single else ""
-            children.append(self.emit(f"{cid}__{suffix}", kind,
+            children.append(self.emit(self.free_id(f"{cid}__{suffix}", lines[0].no), kind,
                                       path + [step(kind, number, title)],
                                       lines, single, cid, leads))
         tail = strip_blank(node.tail)
@@ -128,6 +130,16 @@ class Chunker:
             children.append(self.emit(f"{cid}__TAIL", "tail",
                                       path + [step("tail")], tail, None, cid, leads))
         return children
+
+    def free_id(self, cid, line):
+        """Số khoản/điểm lặp trong một Điều (trích luật khác, biểu mẫu): lần sau thêm _2, _3."""
+        if cid not in self.ids:
+            return cid
+        n = 2
+        while f"{cid}_{n}" in self.ids:
+            n += 1
+        self.warnings.append({"line": line, "message": f"{cid}: số bị lặp, đặt mã {cid}_{n}"})
+        return f"{cid}_{n}"
 
     def group_items(self, items):
         """Khoản đứng riêng; điểm/tiết/gạch đầu dòng liên tiếp gộp tới max_words."""
@@ -239,6 +251,12 @@ class Chunker:
 
 def step(kind, number="", title=""):
     return {"type": kind, "number": number, "title": title}
+
+
+def is_heading(text):
+    """Câu dẫn "...:" hoặc tên mục ngắn như "d) Phụ cấp công tác": là ngữ cảnh của các mục con."""
+    text = text.rstrip().rstrip("*").rstrip()
+    return text.endswith(":") or (count_words(text) <= 20 and not text.endswith((".", ";", ",")))
 
 
 def strip_blank(lines):

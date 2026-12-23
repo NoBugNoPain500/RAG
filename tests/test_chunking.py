@@ -15,8 +15,8 @@ from chunking.parser import DocumentError  # noqa: E402
 from chunking.validate import validate  # noqa: E402
 
 FM = "---\ndocument_id: T\ntitle: Luật thử\n---\n"
-FILES = {"LAW_ATVSLD_2015": "atvsld.md", "VDL_NOIQUY_2026_08": "quy_dinh_nhan-vien.md",
-         "LAW_BHXH_2024": "bhxh_2024.md",
+FILES = {"LAW_ATVSLD_2015": "LAW_ATVSLD_2015_84_2015_QH13.md", "VDL_NOIQUY_2026_08": "VDL_NOIQUY_2026_08.md",
+         "LAW_BHXH_2024": "LAW_BHXH_2024_41_2024_QH15.md",
          "DATA_IT_2025_2026": "DATA_IT_91_2025_356_2025_116_2025.md"}
 
 
@@ -59,22 +59,23 @@ class RealData(unittest.TestCase):
     def test_ac05_article_under_muc(self):
         path = self.get("LAW_ATVSLD_2015", "D35")["ref_path"]
         self.assertEqual([(p["type"], p["number"]) for p in path],
-                         [("chuong", "III"), ("muc", "1"), ("dieu", "35")])
+                         [("chuong", "III"), ("dieu", "35")])
+        self.assertIn("[Mục 1.", path[-1]["title"])  # bản hiện tại ghi Mục trong tên Điều
 
     def test_ac06_article_38(self):
         k2 = self.get("VDL_NOIQUY_2026_08", "D38__K2")
-        self.assertEqual([i.split("__")[-1] for i in k2["child_ids"]], ["P_a-b", "P_c", "P_d", "P_e-h"])
+        self.assertEqual([i.split("__")[-1] for i in k2["child_ids"]], ["P_a-b", "P_c", "P_d", "P_e-g", "P_h"])
         c = self.get("VDL_NOIQUY_2026_08", "D38__K2__P_c")
         self.assertTrue(c["prev_id"].endswith("P_a-b") and c["next_id"].endswith("P_d"))
         self.assertIn("Quy định công tác trong nước", c["embed_text"])
 
     def test_ac07_points_without_clause(self):
-        ids = self.get("VDL_NOIQUY_2026_08", "D28")["child_ids"]
+        ids = self.get("VDL_NOIQUY_2026_08", "D28__K1")["child_ids"]
         self.assertTrue(ids and all("__P_" in i for i in ids))
 
     def test_ac08_tail(self):
-        self.assertTrue(self.get("VDL_NOIQUY_2026_08", "D30__TAIL")["text"].startswith("**Giải thích từ ngữ"))
-        self.assertNotIn("Giải thích từ ngữ", self.get("VDL_NOIQUY_2026_08", "D30__K10")["text"])
+        self.assertTrue(self.get("VDL_NOIQUY_2026_08", "D30__TAIL")["text"].startswith("Lưu ý:"))
+        self.assertNotIn("Lưu ý:", self.get("VDL_NOIQUY_2026_08", "D30__K10")["text"])
 
     def test_ac09_numbering(self):
         internal = self.get("LAW_BHXH_2024", "D3")
@@ -155,6 +156,30 @@ class Rules(unittest.TestCase):
         self.assertIn("số khoản nhảy", text)
         self.assertIn("a) thiếu gạch", text)
         self.assertIn("**Điều 2.**", text)
+
+    def test_clause_headers_belong_to_the_article(self):
+        c, _ = chunk("### Điều 1. A\n\n#### Khoản 1\n\n1. một hai\n\n#### Khoản 2. Tên\n\n2. ba bốn\n", 4)
+        self.assertEqual(set(c), {"T__D1", "T__D1__K1", "T__D1__K2"})
+        self.assertEqual(c["T__D1__K2"]["ref_path"][-1], {"type": "khoan", "number": "2", "title": "Tên"})
+        c, _ = chunk("### Điều 1. A\n\n#### Khoản 1\n\n1. một hai\n")
+        self.assertEqual((list(c), c["T__D1"]["text"]), (["T__D1"], "1. một hai"))
+
+    def test_clause_number_only_in_header_is_not_lost(self):
+        c, _ = chunk("### Điều 1. A\n#### Khoản 1\nmột hai\n#### Khoản 2\n- a) ba\n- b) bốn\n")
+        self.assertEqual(c["T__D1"]["child_ids"], ["T__D1__K1", "T__D1__K2"])
+        self.assertIn("Khoản 2", c["T__D1__K2"]["citation"])
+
+    def test_quoted_clauses_get_a_suffix(self):
+        c, warnings = chunk("### Điều 1. A\n#### Khoản 1\n1. sửa như sau:\n1. trích dẫn\n"
+                            "#### Khoản 2\n2. trích hai\n#### Khoản 2\n2. khoản thật\n", 6)
+        self.assertEqual(c["T__D1"]["child_ids"], ["T__D1__K1", "T__D1__K2", "T__D1__K2_2"])
+        self.assertIn("trích dẫn", c["T__D1__K1"]["text"])
+        self.assertTrue(any("số bị lặp" in w["message"] for w in warnings))
+
+    def test_roman_items_at_same_indent_belong_to_their_point(self):
+        c, _ = chunk("### Điều 1. A\n1. Mức\n- a) Phụ cấp\n- i. một hai\n  - ii. ba bốn\n- b) năm sáu\n", 5)
+        self.assertEqual(c["T__D1__K1"]["child_ids"], ["T__D1__K1__P_a", "T__D1__K1__P_b"])
+        self.assertIn("- a) Phụ cấp\n- i.", c["T__D1__K1__P_a__T_i"]["embed_text"])
 
     def test_validator_detects_damage(self):
         doc, chunks, _, _ = chunk_text(FM + "### Điều 1. A\n1. một hai\n2. ba bốn\n", "t.md", 4)

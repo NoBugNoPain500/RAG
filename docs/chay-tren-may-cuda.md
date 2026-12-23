@@ -62,7 +62,7 @@ cd src
 python -m chunking.cli
 ```
 
-Cả 4 tài liệu phải báo `ĐẠT`, tổng cộng 612 chunk, trong đó 509 chunk lá.
+Cả 21 tài liệu phải báo `ĐẠT`, tổng cộng 3283 chunk, trong đó 2757 chunk lá.
 
 ## 4. Tạo vector
 
@@ -70,7 +70,7 @@ Cả 4 tài liệu phải báo `ĐẠT`, tổng cộng 612 chunk, trong đó 509
 EMBEDDING_MODE=cuda python -m vectorstore.index
 ```
 
-Kết quả đúng: `Xong: Qdrant có 612 chunk.` Dữ liệu nằm trong thư mục `qdrant_data`, không cần server Qdrant.
+Kết quả đúng: `Xong: Qdrant có 3283 chunk.` Dữ liệu nằm trong thư mục `qdrant_data`, không cần server Qdrant.
 
 ## 5. Bật LLM và chạy thử 10 chunk
 
@@ -112,7 +112,7 @@ Dòng có cột `issue` khác trống sẽ bị loại. Cột `issue` trống kh
 
 ## 6. Trích xuất toàn bộ
 
-Bước này lâu nhất. Riêng phần đọc chunk mất khoảng 51 lần thời gian chạy thử, sau đó còn gộp tên và viết báo cáo cụm. Nên chạy trong `tmux` để mất kết nối SSH vẫn không dừng:
+Bước này lâu nhất. Riêng phần đọc chunk mất khoảng 276 lần thời gian chạy thử, sau đó còn gộp tên và viết báo cáo cụm. Nên chạy trong `tmux` để mất kết nối SSH vẫn không dừng:
 
 ```bash
 tmux new -s graph

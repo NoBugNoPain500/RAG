@@ -10,6 +10,9 @@ CHUONG = re.compile(r"(?:^|\.\s+)CHƯƠNG\s+([IVXLCDM]+|\d+)\b\.?\s*(.*)$", re.I
 MUC = re.compile(r"^Mục\s+(\d+|[IVXLCDM]+)\b\.?\s*(.*)$", re.I)
 DIEU = re.compile(r"^Điều\s+(\d+[a-zđ]?)\s*\.\s*(.*)$", re.I)
 
+# Khoản viết thành header: "#### Khoản 3. Nghỉ ốm". Dòng nội dung ngay sau là đầu khoản.
+KHOAN_HEADER = re.compile(r"^Khoản\s+(\d+[a-zđ]?)\b\.?\s*(.*)$", re.I)
+
 KHOAN = re.compile(r"^(\d+[a-zđ]?)\.\s+(.*)$")
 BULLET = re.compile(r"^(\s*)(?:[-*+]|\d+\.)\s+(.*)$")
 DIEM = re.compile(r"^\**([a-zđ])\)")
@@ -32,6 +35,7 @@ class DocumentError(Exception):
 class Line:
     no: int  # số dòng trong file gốc, tính từ 1
     text: str
+    khoan: tuple = ()  # (số, tiêu đề) nếu ngay trên dòng này là header "Khoản N"
 
 
 @dataclass
@@ -45,6 +49,7 @@ class Item:
     lead: list = field(default_factory=list)
     items: list = field(default_factory=list)
     tail: list = field(default_factory=list)
+    unnumbered: bool = False  # số khoản chỉ có trong header, không có trong nội dung
 
 
 @dataclass
@@ -107,9 +112,12 @@ def bold_title(text):
 
 
 def make_item(lines, is_khoan):
+    unnumbered, title = False, ""
     if is_khoan:
         m = KHOAN.match(lines[0].text)
-        kind, labels, content = "khoan", [m[1]], m[2]
+        number, title = lines[0].khoan or (m[1], "")
+        unnumbered = not m or m[1] != number
+        kind, labels, content = "khoan", [number], lines[0].text if unnumbered else m[2]
     else:
         content = BULLET.match(lines[0].text)[2]
         if m := DIEM.match(content):
@@ -121,24 +129,50 @@ def make_item(lines, is_khoan):
         else:
             kind, labels = "part", []
         content = content[m.end():].strip() if m else content
-    item = Item(kind, labels, bold_title(content), lines)
+    item = Item(kind, labels, title or bold_title(content), lines, unnumbered=unnumbered)
+    if unnumbered and BULLET.match(lines[0].text):  # khoản mở đầu ngay bằng danh sách
+        item.lead, item.items, item.tail = split_items(lines)
+        return item
     lead, item.items, item.tail = split_items(lines[1:])
     item.lead = [lines[0]] + lead
     return item
 
 
+def bullet_kind(content):
+    if DIEM.match(content) or DIEM_WORD.match(content):
+        return "diem"
+    return "tiet" if TIET.match(content) else "part"
+
+
+def bullet_starts(bullets):
+    """Dòng mở đầu các mục cùng cấp. Có văn bản viết "a)" và "i." cùng mức thụt lề:
+    khi đó tiết và gạch đầu dòng đứng sau một điểm (hoặc tiết) là nội dung của mục đó."""
+    indent = min(n for _, n, _ in bullets)
+    labelled = {k for _, n, k in bullets if n == indent and k != "part"}
+    order, top, starts = {"diem": 0, "tiet": 1, "part": 2}, 2, []
+    for i, n, kind in bullets:
+        if (n == indent or kind in labelled) and order[kind] <= top:
+            top = order[kind]
+            starts.append(i)
+    return starts
+
+
 def split_items(lines, allow_khoan=False):
     """Tách các dòng thành (phần mở đầu, danh sách mục con, phần cuối)."""
-    is_khoan = allow_khoan and any(KHOAN.match(l.text) for l in lines)
+    khoans = []
+    if allow_khoan:
+        # Có header "Khoản N" thì chỉ theo header: "1." khác là văn bản trích dẫn hoặc biểu mẫu.
+        khoans = ([i for i, l in enumerate(lines) if l.khoan]
+                  or [i for i, l in enumerate(lines) if KHOAN.match(l.text)])
+    is_khoan = bool(khoans)
     if is_khoan:
-        starts = [i for i, l in enumerate(lines) if KHOAN.match(l.text)]
+        starts = khoans
     else:
         bullets = [(i, BULLET.match(l.text)) for i, l in enumerate(lines)]
-        bullets = [(i, len(m[1])) for i, m in bullets if m]
+        bullets = [(i, len(m[1]), bullet_kind(m[2])) for i, m in bullets if m]
         if not bullets:
             return lines, [], []
-        indent = min(n for _, n in bullets)
-        starts = [i for i, n in bullets if n == indent]
+        starts = bullet_starts(bullets)
 
     # Phần cuối: đoạn văn không thụt lề, đứng sau dòng trống, sau mục con cuối.
     end = len(lines)
@@ -156,7 +190,7 @@ def split_items(lines, allow_khoan=False):
 def parse_document(text):
     metadata, source, body_start = split_front_matter(text)
     warnings, sections, stack = [], [], []
-    current = None
+    current, khoan = None, ()
 
     for no, raw in enumerate(source[body_start - 1:], body_start):
         m = HEADER.match(raw)
@@ -166,12 +200,22 @@ def parse_document(text):
                     continue
                 current = Section("section", "", "Phần đầu tài liệu", no, [], [])
                 sections.append(current)
-            current.lines.append(Line(no, raw))
+            if khoan and raw.strip():
+                current.lines.append(Line(no, raw, khoan))
+                khoan = ()
+            else:
+                current.lines.append(Line(no, raw))
             if SUSPECT.match(raw):
                 warnings.append({"line": no, "message":
                     f"dòng giống mốc Điều/Khoản/Điểm nhưng sai định dạng: {raw.strip()[:70]}"})
             continue
         level, header = len(m[1]), m[2]
+        if khoan:
+            warnings.append({"line": no, "message": f"header Khoản {khoan[0]} không có nội dung"})
+            khoan = ()
+        if current is not None and (k := KHOAN_HEADER.match(header)):
+            khoan = (k[1], k[2])
+            continue
         kind, number, title = classify_header(header)
         while stack and (
             stack[-1]["level"] >= level
