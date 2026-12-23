@@ -44,7 +44,7 @@ df -h /workspace
 python3 --version
 ```
 
-- `nvidia-smi` phải hiện tên GPU. Model mặc định cần khoảng 32 GB VRAM (ví dụ RTX 27570). Ít hơn thì xem bảng chọn model trong `chay-tren-may-cuda.md`.
+- `nvidia-smi` phải hiện tên GPU. Model mặc định cần khoảng 32 GB VRAM (ví dụ RTX 5090). Ít hơn thì xem bảng chọn model trong `chay-tren-may-cuda.md`.
 - Cột `Avail` nên từ 50 GB trở lên.
 - Nên dùng Python 3.12. Bản 3.15 chưa cài được `sentence-transformers`.
 
