@@ -5,6 +5,7 @@ import os
 import random
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -265,6 +266,50 @@ class ResolveTest(unittest.TestCase):
         self.assertEqual(member["a"], {"a", "b"})
         self.assertEqual(member["c"], {"c"})
         self.assertEqual(len(refused), 1)
+
+    def judge(self, llm, count, folder, concurrency=4):
+        names = [f"tên {i}" for i in range(count + 1)]
+        groups = {k: {"names": {k: 1}, "descriptions": set()} for k in names}
+        self.pairs = list(zip(names, names[1:]))
+        return resolve.judge(self.pairs, groups, llm, Path(folder) / "d.json", ONTOLOGY, lambda *_: None, concurrency)
+
+    def test_judge_parallel_equals_serial_and_resumes(self):
+        same = [("tên 3", "tên 4"), ("tên 70", "tên 71")]
+        results = []
+        for n in (1, 4):
+            with tempfile.TemporaryDirectory() as folder:
+                llm = FakeLlm(same=same)
+                results.append(self.judge(llm, 110, folder, n))
+                self.assertEqual(len(llm.calls), 5)
+                self.assertEqual(self.judge(llm, 110, folder, n), results[-1])
+                self.assertEqual(len(llm.calls), 5)  # lần hai không hỏi lại
+        self.assertEqual(results[0], results[1])
+        self.assertEqual({p for p, s in results[0][0].items() if s}, set(same))
+
+    def test_judge_really_runs_in_parallel(self):
+        gate = threading.Barrier(4, timeout=10)  # chỉ mở khi có đủ 4 request cùng lúc
+
+        class Llm(FakeLlm):
+            def complete_json(self, *args):
+                gate.wait()
+                return super().complete_json(*args)
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(len(self.judge(Llm(), 100, folder)[0]), 100)
+
+    def test_judge_asks_again_for_skipped_pairs(self):
+        class Llm(FakeLlm):
+            def complete_json(self, *args):
+                rows = super().complete_json(*args)["results"]
+                return {"results": rows[:20]}  # lô lớn thì bỏ sót
+        with tempfile.TemporaryDirectory() as folder:
+            decisions, errors = self.judge(Llm(), 50, folder)
+        self.assertEqual((len(decisions), errors), (50, []))
+
+    def test_judge_stops_when_server_is_dead(self):
+        llm = FakeLlm(fail=ApiError("mất kết nối"))
+        with tempfile.TemporaryDirectory() as folder, self.assertRaises(ApiError):
+            self.judge(llm, 2500, folder)
+        self.assertLess(len(llm.calls), 30)
 
 
 def corpus():

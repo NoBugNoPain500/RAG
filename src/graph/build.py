@@ -45,7 +45,7 @@ def assemble(chunk_list, extractor, llm, vectors, ontology, work, concurrency, e
 
     groups = resolve.group_mentions(extractions, chunks, ontology)
     pairs = resolve.candidate_pairs(groups, vectors, ontology)
-    decisions, bad = resolve.judge(pairs, groups, llm, work / "decisions.json", ontology, log)
+    decisions, bad = resolve.judge(pairs, groups, llm, work / "decisions.json", ontology, log, concurrency)
     errors += bad
     member, refused = resolve.cluster(groups, decisions, ontology)
     entities, by_key, type_conflicts = resolve.build_entities(groups, member, ontology)

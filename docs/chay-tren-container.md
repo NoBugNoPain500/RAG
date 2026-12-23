@@ -278,6 +278,20 @@ python -c "import csv,collections; print(collections.Counter(r['status'] for r i
 
 Đạt khi có `Counter({'ok': 2757})` và log không có `Có N lỗi`. Chưa đạt thì **chạy lại đúng lệnh `nohup` ở trên**, chunk đã xong không làm lại.
 
+Đọc xong các chunk thì tới bước gộp tên, log có dạng `Hợp nhất tên: ... cần hỏi LLM ...`, rồi cứ 10 lô in một dòng kèm thời gian còn lại. Bước này cũng lưu sau từng lô nên chạy lại sẽ làm tiếp. Đừng để hai lệnh `export_csv` chạy cùng lúc: chúng ghi đè cache của nhau.
+
+**Muốn nhanh hơn:** tăng số request song song từ 2 lên 4. Hai số phải bằng nhau: `OLLAMA_NUM_PARALLEL` trong `start.sh` và `--parallel`.
+
+```bash
+pkill -u $USER -f graph.export_csv
+sed -i 's/OLLAMA_NUM_PARALLEL=[0-9]*/OLLAMA_NUM_PARALLEL=4/' /workspace/tools/start.sh
+pkill -u $USER -x ollama; sleep 5
+source /workspace/tools/start.sh
+nohup python -u -m graph.export_csv --urls http://localhost:11434/v1 --model $MODEL --parallel 4 > /workspace/export.log 2>&1 &
+```
+
+Khi model đã nạp xong, `ollama ps` phải vẫn ghi `100% GPU`. Có phần CPU thì hạ cả hai số về 2. Nếu `grep -i parallel /workspace/tools/ollama.log` báo model không hỗ trợ chạy song song thì tăng số này không có tác dụng.
+
 ### B5. Kiểm tra CSV
 
 ```bash
