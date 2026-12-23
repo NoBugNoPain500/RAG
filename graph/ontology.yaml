@@ -1,0 +1,120 @@
+# "Từ điển" của graph. Sửa phần 1 thì phải trích xuất lại bằng LLM.
+# Sửa phần 2 trở xuống thì chỉ cần chạy lại graph.build, không tốn tiền LLM.
+
+# ---------- 1. Loại thực thể và quan hệ: LLM chỉ được chọn trong danh sách này ----------
+entity_types:
+  ROLE: "Người hoặc nhóm người theo vai trò, chức danh: người lao động, Giám đốc, thợ điện"
+  ORGANIZATION: "Cơ quan, công ty, bộ phận: Bộ Y tế, Phòng Kế toán"
+  CONDUCT: "Hành vi, việc làm của người: hút thuốc trong khuôn viên, tiết lộ bí mật kinh doanh"
+  SANCTION: "Hình thức xử lý: khiển trách, sa thải, bồi thường thiệt hại"
+  BENEFIT: "Quyền lợi, chế độ, khoản tiền được hưởng: nghỉ phép hàng năm, trợ cấp ốm đau"
+  PROCEDURE: "Thủ tục, quy trình, hồ sơ: điều tra tai nạn lao động, hoàn ứng"
+  ASSET: "Thiết bị, tài sản, dữ liệu: thẻ Visa Công ty, máy có yêu cầu nghiêm ngặt"
+  CONDITION: "Tình huống, điều kiện làm phát sinh quy định: tai nạn lao động, thiên tai"
+  CONCEPT: "Khái niệm khác không thuộc các loại trên: hợp đồng lao động, mức tham chiếu"
+
+# from/to: loại hợp lệ ở hai đầu, dùng để phát hiện quan hệ bị ngược chiều. Bỏ trống: không kiểm tra.
+# never_to: B thuộc loại này thì quan hệ vô nghĩa ("có nghĩa vụ làm Giám đốc") nên bị loại, trừ khi chỉ bị ngược chiều.
+relation_types:
+  ENTITLED_TO:     {desc: "A được hưởng, có quyền đối với B", from: [ROLE, ORGANIZATION], to: [BENEFIT], never_to: [ROLE, ORGANIZATION]}
+  OBLIGED_TO:      {desc: "A có nghĩa vụ, trách nhiệm phải làm B", from: [ROLE, ORGANIZATION], to: [PROCEDURE, CONDUCT], never_to: [ROLE, ORGANIZATION, ASSET]}
+  PROHIBITED_FROM: {desc: "A bị cấm làm B", from: [ROLE, ORGANIZATION], to: [CONDUCT], never_to: [ROLE, ORGANIZATION]}
+  PUNISHED_BY:     {desc: "Hành vi A bị xử lý bằng hình thức B", from: [CONDUCT], to: [SANCTION]}
+  PROVIDES:        {desc: "A chi trả, cung cấp, tổ chức B", from: [ORGANIZATION, ROLE], to: [BENEFIT, PROCEDURE, ASSET]}
+  APPROVES:        {desc: "A phê duyệt, quyết định B", from: [ROLE, ORGANIZATION], to: [PROCEDURE, BENEFIT, ASSET, CONDUCT]}
+  REQUIRES:        {desc: "Muốn có hoặc thực hiện A thì phải có B"}
+  TRIGGERS:        {desc: "Tình huống A làm phát sinh B", from: [CONDITION], to: [PROCEDURE, BENEFIT, SANCTION]}
+  PART_OF:         {desc: "A là bộ phận hoặc trường hợp riêng của B"}
+  RELATED_TO:      {desc: "Có liên quan nhưng không thuộc loại nào ở trên", symmetric: true}
+
+# Tên quan hệ khác mà LLM có thể trả về khi dịch vụ không ép được schema.
+# inverse: tên này diễn đạt ngược chiều, phải đổi A và B.
+relation_aliases:
+  HAS_RIGHT_TO: {type: ENTITLED_TO}
+  RECEIVES: {type: ENTITLED_TO}
+  RESPONSIBLE_FOR: {type: OBLIGED_TO}
+  MUST: {type: OBLIGED_TO}
+  FORBIDDEN: {type: PROHIBITED_FROM}
+  RESULTS_IN_SANCTION: {type: PUNISHED_BY}
+  APPLIES_TO_CONDUCT: {type: PUNISHED_BY, inverse: true}
+  PROVIDED_BY: {type: PROVIDES, inverse: true}
+  PAID_BY: {type: PROVIDES, inverse: true}
+  APPROVED_BY: {type: APPROVES, inverse: true}
+  REQUIRED_FOR: {type: REQUIRES, inverse: true}
+  INCLUDES: {type: PART_OF, inverse: true}
+  IS_A: {type: PART_OF}
+
+# ---------- 2. Tên gọi: mọi cách viết bên phải được coi là tên bên trái ----------
+aliases:
+  người lao động: [NLĐ, CBNV, CBCNV, cán bộ nhân viên, cán bộ công nhân viên]
+  người sử dụng lao động: [NSDLĐ]
+  hợp đồng lao động: [HĐLĐ]
+  nội quy lao động: [NQLĐ]
+  bảo hiểm xã hội: [BHXH]
+  bảo hiểm y tế: [BHYT]
+  bảo hiểm thất nghiệp: [BHTN]
+  an toàn, vệ sinh lao động: [ATVSLĐ, an toàn vệ sinh lao động]
+  phòng cháy chữa cháy: [PCCC]
+  phòng chống cháy nổ: [PCCN, phòng, chống cháy nổ]
+  ban giám đốc: [BGĐ]
+  phòng hành chính nhân sự: [phòng HCNS, bộ phận HCNS, phòng hành chính - nhân sự]
+  nghỉ phép hàng năm: [nghỉ phép năm, nghỉ hằng năm, nghỉ hàng năm, phép năm]
+  làm thêm giờ: [OT]
+
+# Tên chỉ có nghĩa trong một tài liệu: "Công ty" ở tài liệu khác có thể là công ty khác.
+document_aliases:
+  VDL_NOIQUY_2026_08:
+    Công ty TNHH Van der Leun Việt Nam: [Công ty, VDL]
+  DATA_IT_2025_2026:
+    Công ty TNHH Van der Leun Việt Nam: [Công ty, VDL]
+  LAW_BHXH_2024:
+    Công ty TNHH Van der Leun Việt Nam: [Công ty, VDL]
+
+# Từ đứng đầu không làm đổi nghĩa.
+strip_prefixes: [các, những, mọi, tất cả, toàn bộ, hành vi]
+
+# ---------- 3. Chặn gộp nhầm ----------
+# Hai tên chứa hai mục khác nhau trong cùng một dòng thì không bao giờ được gộp.
+contrast_groups:
+  - [nam, nữ]
+  - [trong nước, nước ngoài]
+  - [tối đa, tối thiểu]
+  - [cơ sở, cấp tỉnh, cấp huyện, cấp xã, trung ương]
+  - [người lao động, người sử dụng lao động]
+  - [ban đêm, ban ngày]
+  - [trước, sau]
+  - [một lần, hằng tháng, hàng tháng]
+  - [junior, senior]
+  - [nhẹ, nặng, chết người]
+negations: [không, chưa, phi, ngoại trừ, trừ]
+never_merge: []   # ví dụ: [[thử việc, học việc]]
+
+# ---------- 4. Tên văn bản dùng trong câu dẫn chiếu ----------
+document_names:
+  Bộ luật Lao động: 45/2019/QH14
+  Nội quy VDL: VDL_NOIQUY_2026_08
+  Nội quy Công ty TNHH Van der Leun Việt Nam: VDL_NOIQUY_2026_08
+# Cùng một tên nhưng mỗi tài liệu hiểu một văn bản khác, tùy thời điểm ban hành.
+document_names_by_source:
+  LAW_ATVSLD_2015:
+    Luật bảo hiểm xã hội: 58/2014/QH13
+    Bộ luật lao động: 10/2012/QH13
+
+# Thông tin về văn bản hay được dẫn chiếu, dùng khi văn bản đó chưa có trong data/.
+# replaced_by lấy từ chính nội dung trong data/. Số điều của luật mới có thể khác luật cũ,
+# nên hệ thống chỉ tìm nội dung gần nghĩa, không tự nối sang Điều cùng số.
+known_documents:
+  58/2014/QH13: {name: Luật Bảo hiểm xã hội 2014, replaced_by: 41/2024/QH15}
+  41/2024/QH15: {name: Luật Bảo hiểm xã hội 2024}
+  45/2019/QH14: {name: Bộ luật Lao động 2019}
+  13/2023/NĐ-CP: {name: Nghị định bảo vệ dữ liệu cá nhân 2023, replaced_by: 356/2025/NĐ-CP}
+
+# Khi các nguồn ghi khác nhau về cùng một quan hệ, tài liệu đứng trước được ưu tiên.
+# Tài liệu không có trong danh sách xếp sau cùng. Đổi thứ tự có hiệu lực ngay, không cần dựng lại graph.
+source_priority: [VDL_NOIQUY_2026_08]
+
+# ---------- 5. Community ----------
+# Thực thể xuất hiện ở quá nhiều chunk nối mọi thứ với nhau, nên không tham gia chia cụm.
+hub_chunk_ratio: 0.05
+hub_min_chunks: 10
+max_community_size: 25
