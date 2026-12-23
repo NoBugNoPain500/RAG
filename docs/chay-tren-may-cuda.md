@@ -13,14 +13,14 @@ Các lệnh dưới đây dành cho Linux. Chạy lại lệnh nào cũng đư�
 
 - GPU NVIDIA, gõ `nvidia-smi` phải thấy GPU
 - Python 3.12 (đã thử với bản này; 3.15 chưa cài được `sentence-transformers`)
-- Docker hoặc Podman, để chạy Neo4j
+- Docker hoặc Podman, để chạy Neo4j. Không có thì xem mục "Chạy trong container"
 - Khoảng 50 GB ổ đĩa trống và có Internet để tải model
 
 Chọn model theo **tổng** VRAM. Cột cuối là ước lượng, cách kiểm tra nằm ở bước 5.
 
 | VRAM | Model | Ghi chú |
 |---|---|---|
-| từ 32 GB (một GPU, hoặc 2 × 16 GB) | `qwen3.6:35b-a3b-q4_K_M` (24 GB) | Nên dùng. Đã thử 10 chunk trên 2 × T4, số liệu đúng |
+| từ 32 GB (một GPU như RTX 5090, hoặc 2 × 16 GB) | `qwen3.6:35b-a3b-q4_K_M` (24 GB) | Nên dùng. Đã thử 10 chunk trên 2 × T4, số liệu đúng |
 | 24 GB | `qwen3.6:27b-q4_K_M` (17 GB) | Chưa thử, chậm hơn. Đọc kỹ kết quả bước 5 |
 | dưới 24 GB | không nên chạy LLM ở đây | `qwen3:14b` vừa bộ nhớ nhưng đã thử và hiểu sai số liệu. Hãy trích xuất trên Kaggle (`kaggle_graph/README.md`), rồi làm theo mục "Đã có CSV từ Kaggle" |
 
@@ -165,6 +165,56 @@ ollama stop $MODEL
 ```
 
 Lệnh đầu trả lại bộ nhớ GPU. Dữ liệu Neo4j vẫn còn cho lần bật sau.
+
+## Chạy trong container, không có Docker hoặc quyền root
+
+Dùng khi server chỉ cho SSH vào một container. Không cần mở cổng ra ngoài, vì mọi thứ gọi nhau qua `localhost`. Làm như các bước ở trên, chỉ thay hai chỗ sau.
+
+Kiểm tra trước: `nvidia-smi` phải thấy GPU, `df -h ~` nên còn khoảng 50 GB.
+
+**Bước 2, thay cho `./neo4j.sh start`.** Điền `NEO4J_PASSWORD` trong `.env` trước, rồi đứng ở thư mục `RAG`:
+
+```bash
+mkdir -p ~/tools/jre ~/tools/neo4j
+curl -fL "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jre/hotspot/normal/eclipse" | tar -xz -C ~/tools/jre --strip-components=1
+curl -fL https://dist.neo4j.org/neo4j-community-5.26.25-unix.tar.gz | tar -xz -C ~/tools/neo4j --strip-components=1
+echo 'export JAVA_HOME=~/tools/jre' >> ~/.bashrc
+export JAVA_HOME=~/tools/jre
+~/tools/neo4j/bin/neo4j-admin dbms set-initial-password "$(sed -n 's/^NEO4J_PASSWORD=//p' .env)"
+~/tools/neo4j/bin/neo4j start
+```
+
+Lệnh `set-initial-password` chỉ chạy một lần, trước lần bật đầu tiên. Đợi 15 giây rồi chạy `curl -s http://localhost:7474`, phải thấy `neo4j_version`. Tắt bằng `~/tools/neo4j/bin/neo4j stop`. Log nằm trong `~/tools/neo4j/logs/neo4j.log`.
+
+**Bước 5, thay cho phần cài Ollama và `systemctl`:**
+
+```bash
+mkdir -p ~/tools/ollama
+pip install zstandard
+curl -fL https://ollama.com/download/ollama-linux-amd64.tar.zst -o ~/tools/ollama.tar.zst
+python -c "import sys,zstandard; zstandard.ZstdDecompressor().copy_stream(sys.stdin.buffer, sys.stdout.buffer)" < ~/tools/ollama.tar.zst | tar -x -C ~/tools/ollama
+echo 'export PATH=~/tools/ollama/bin:$PATH' >> ~/.bashrc
+export PATH=~/tools/ollama/bin:$PATH
+```
+
+Bật Ollama, chạy lại lệnh này mỗi khi container khởi động lại:
+
+```bash
+OLLAMA_CONTEXT_LENGTH=16384 OLLAMA_NUM_PARALLEL=2 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KEEP_ALIVE=-1 \
+  nohup ollama serve > ~/tools/ollama.log 2>&1 &
+```
+
+Nếu thư mục home bị giới hạn dung lượng, thêm `OLLAMA_MODELS=/đường/dẫn/khác` vào đầu lệnh trên. Tắt bằng `pkill -u $USER -x ollama`.
+
+Không có `tmux` thì ở bước 6 chạy nền bằng `nohup`, xem tiến độ bằng `tail -f ~/export.log`:
+
+```bash
+nohup python -u -m graph.export_csv --urls http://localhost:11434/v1 --model $MODEL --parallel 2 > ~/export.log 2>&1 &
+```
+
+Container có thể bị xóa bất cứ lúc nào, nên xong bước 6 hãy tải `output/graph_csv` về máy mình ngay.
+
+Không cài được Neo4j thì trên server chỉ làm đến `python -m graph.build_from_csv --check`. Sau đó chép `output/graph_csv` về máy có Docker và làm bước 7 ở đó, không cần GPU.
 
 ## Đã có CSV từ Kaggle
 
