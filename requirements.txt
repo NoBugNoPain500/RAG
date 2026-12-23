@@ -1,0 +1,10 @@
+PyYAML
+python-dotenv
+numpy
+httpx
+qdrant-client
+neo4j
+graspologic-native
+# Chỉ cần cho EMBEDDING_MODE=cpu hoặc cuda. Với cuda, cài bản PyTorch có CUDA
+# theo https://pytorch.org/get-started/locally/ trước khi cài dòng dưới.
+sentence-transformers

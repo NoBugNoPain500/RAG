@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kiểm tra chunking</title><style>:root{color-scheme:light dark;--bg:#fff;--soft:#f3f5f7;--fg:#1c2329;--dim:#5b6670;--line:#d5dbe0;
+--link:#0b5cad;--pick:#ffe9a8;--good:#17693a;--bad:#b3261e;--a:#5b8def;--b:#d98a3d}
+@media(prefers-color-scheme:dark){:root{--bg:#15191d;--soft:#1e2429;--fg:#e3e8ec;--dim:#9aa6b0;
+--line:#36404a;--link:#7db7f5;--pick:#574a1c;--good:#74cf97;--bad:#ff9a91}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif;
+height:100vh;display:flex;flex-direction:column}
+a{color:var(--link)}h1{font-size:1.15rem;margin:0}h2{font-size:.95rem;margin:0}
+header{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:10px 16px}
+#stats,#count{color:var(--dim)}
+#quality{padding:6px 16px;border-block:1px solid var(--line);background:var(--soft)}
+#quality>div{max-height:35vh;overflow:auto}#quality summary{cursor:pointer}
+#quality ul{margin:6px 0;padding-left:20px}
+.good{color:var(--good);font-weight:600}.bad{color:var(--bad);font-weight:600}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr}
+main>section{min-width:0;min-height:0;display:flex;flex-direction:column}
+main>section+section{border-left:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;min-height:50px;
+border-bottom:1px solid var(--line)}
+input,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);
+border-radius:5px;padding:4px 8px}
+#q{flex:1;min-width:130px}button{cursor:pointer;color:var(--link);padding:1px 8px}
+button:disabled{opacity:.4;cursor:default}
+.pane{flex:1;overflow:auto;position:relative}
+.line{display:grid;grid-template-columns:3.4em 1fr;border-left:5px solid transparent}
+.line[data-id]{cursor:pointer}.line[data-id]:hover{background:var(--soft)}
+.line.a{border-left-color:var(--a)}.line.b{border-left-color:var(--b)}
+.line.head{font-weight:650}.line.meta{color:var(--dim)}
+.line i{font-style:normal;color:var(--dim);text-align:right;padding-right:10px;
+font-size:.8rem;font-weight:400;user-select:none}
+.line span{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:12px;min-height:1.55em}
+.line.on,.card.on{background:var(--pick)}
+.card{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.card .id{font:600 .85rem ui-monospace,monospace;overflow-wrap:anywhere}
+.card .info{color:var(--dim);font-size:.86rem}
+.card pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:6px 0}
+.card.parent>pre{max-height:4.7em;overflow:hidden;color:var(--dim)}.card.parent.on>pre{max-height:none}
+.card details pre{background:var(--soft);padding:8px;border-radius:5px;font-size:.88rem}
+.card summary{cursor:pointer;color:var(--link);font-size:.88rem}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;font-size:.86rem}
+.index{padding:24px;max-width:1150px}.scroll{overflow-x:auto}
+table{border-collapse:collapse}th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:800px){main{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+main>section+section{border-left:0;border-top:2px solid var(--line)}}
+[hidden]{display:none!important}
+</style></head><body><div class="index"><h1>Kiểm tra kết quả chunking</h1>
+<p>Giới hạn 260 từ mỗi chunk lá. Bấm tên file để đối chiếu file gốc với các chunk.</p>
+<div class="scroll"><table><thead><tr><th>File</th><th>Kiểm tra tự động</th><th>Số Điều</th>
+<th>Tổng chunk</th><th>Chunk lá</th><th>Trung vị (từ)</th><th>Dài nhất (từ)</th><th>Cảnh báo</th>
+</tr></thead><tbody><tr><td><a href="DATA_IT_2025_2026.html">DATA_IT_91_2025_356_2025_116_2025.md</a></td><td class="good">Đạt</td><td class=num>5</td><td class=num>14</td><td class=num>11</td><td class=num>164</td><td class=num>233</td><td class=num>0</td></tr><tr><td><a href="LAW_ATVSLD_2015.html">atvsld.md</a></td><td class="good">Đạt</td><td class=num>93</td><td class=num>326</td><td class=num>275</td><td class=num>81</td><td class=num>255</td><td class=num>0</td></tr><tr><td><a href="LAW_BHXH_2024.html">bhxh_2024.md</a></td><td class="good">Đạt</td><td class=num>11</td><td class=num>43</td><td class=num>38</td><td class=num>59</td><td class=num>248</td><td class=num>5</td></tr><tr><td><a href="VDL_NOIQUY_2026_08.html">quy_dinh_nhan-vien.md</a></td><td class="good">Đạt</td><td class=num>45</td><td class=num>229</td><td class=num>185</td><td class=num>84</td><td class=num>258</td><td class=num>2</td></tr></tbody></table></div></div></body></html>

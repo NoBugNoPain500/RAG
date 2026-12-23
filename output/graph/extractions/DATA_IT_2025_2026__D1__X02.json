@@ -1,0 +1,66 @@
+{
+ "key": "a087afd3a9f5035483805f18e1209f58288e694d8b896c3575dc238c8c9ae659",
+ "chunk_id": "DATA_IT_2025_2026__D1__X02",
+ "model": "gemini-3.8-flash",
+ "input": "Cơ sở dữ liệu Pháp luật Bảo vệ Dữ liệu Cá nhân Người lao động và An ninh mạng Hợp nhất > Chương I. KHUNG PHÁP LÝ ĐIỀU CHỈNH CHƯƠNG VIII VÀ CHƯƠNG XI NỘI QUY VDL > Điều 1. Mối liên hệ với Nội quy Bảo mật thông tin và Nội quy CNTT của Van der Leun Việt Nam\n- **Luật An ninh mạng 2025 - Hợp nhất (Số hiệu: 116/2025/QH15):** Ban hành ngày 10/12/2025, có hiệu lực từ **01/07/2026**, **hợp nhất Luật An ninh mạng 2018 (24/2018/QH14) và Luật An toàn thông tin mạng 2015** về một đầu mối quản lý (Bộ Công an). Luật bổ sung khái niệm độc lập về **An ninh dữ liệu** và siết chuẩn hệ thống thông tin cấp độ 1–5. Quy định chi tiết tại **Nghị định 333/2026/NĐ-CP** và mức xử phạt tại **Nghị định 330/2026/NĐ-CP** (cùng hiệu lực từ **19/08/2026**). Đối chiếu với **Điều 43, Điều 44 và Điều 45** trong Nội quy VDL.\n- **Bộ luật Lao động 2019 (Số hiệu: 45/2019/QH14 — Điều 21, Điều 125):** Quy định về thỏa thuận bảo vệ bí mật kinh doanh, bí mật công nghệ bằng văn bản; quyền áp dụng kỷ luật sa thải đối với hành vi tiết lộ bí mật kinh doanh, bí mật công nghệ hoặc xâm phạm quyền sở hữu trí tuệ của người sử dụng lao động. Đối chiếu với **Điều 25, Điều 30 và Điều 33** trong Nội quy VDL.",
+ "output": {
+  "entities": [
+   {
+    "id": "bo_cong_an",
+    "name": "Bộ Công an",
+    "type": "ORGANIZATION",
+    "description": "Cơ quan quản lý nhà nước đầu mối về an ninh mạng và an toàn thông tin mạng"
+   },
+   {
+    "id": "an_ninh_du_lieu",
+    "name": "An ninh dữ liệu",
+    "type": "CONCEPT",
+    "description": "Khái niệm độc lập được bổ sung trong Luật An ninh mạng 2025"
+   },
+   {
+    "id": "thoa_thuan_bao_ve_bi_mat_kinh_doanh_bi_mat_cong_nghe",
+    "name": "thỏa thuận bảo vệ bí mật kinh doanh, bí mật công nghệ",
+    "type": "CONCEPT",
+    "description": "Văn bản thỏa thuận về việc bảo vệ các thông tin bí mật kinh doanh và công nghệ"
+   },
+   {
+    "id": "tiet_lo_bi_mat_kinh_doanh_bi_mat_cong_nghe",
+    "name": "tiết lộ bí mật kinh doanh, bí mật công nghệ",
+    "type": "CONDUCT",
+    "description": "Hành vi làm lộ các thông tin bí mật kinh doanh, bí mật công nghệ"
+   },
+   {
+    "id": "xam_pham_quyen_so_huu_tri_tue_cua_nguoi_su_dung_lao_dong",
+    "name": "xâm phạm quyền sở hữu trí tuệ của người sử dụng lao động",
+    "type": "CONDUCT",
+    "description": "Hành vi vi phạm và xâm hại đến quyền sở hữu trí tuệ thuộc về người sử dụng lao động"
+   },
+   {
+    "id": "sa_thai",
+    "name": "sa thải",
+    "type": "SANCTION",
+    "description": "Hình thức xử lý kỷ luật lao động chấm dứt hợp đồng"
+   }
+  ],
+  "relations": [
+   {
+    "source": "tiet_lo_bi_mat_kinh_doanh_bi_mat_cong_nghe",
+    "target": "sa_thai",
+    "type": "PUNISHED_BY",
+    "value": "",
+    "condition": "",
+    "description": "Hành vi tiết lộ bí mật kinh doanh, bí mật công nghệ có thể bị xử lý kỷ luật sa thải.",
+    "evidence": "quyền áp dụng kỷ luật sa thải đối với hành vi tiết lộ bí mật kinh doanh, bí mật công nghệ hoặc xâm phạm quyền sở hữu trí tuệ của người sử dụng lao động."
+   },
+   {
+    "source": "xam_pham_quyen_so_huu_tri_tue_cua_nguoi_su_dung_lao_dong",
+    "target": "sa_thai",
+    "type": "PUNISHED_BY",
+    "value": "",
+    "condition": "",
+    "description": "Hành vi xâm phạm quyền sở hữu trí tuệ của người sử dụng lao động có thể bị xử lý kỷ luật sa thải.",
+    "evidence": "quyền áp dụng kỷ luật sa thải đối với hành vi tiết lộ bí mật kinh doanh, bí mật công nghệ hoặc xâm phạm quyền sở hữu trí tuệ của người sử dụng lao động."
+   }
+  ]
+ }
+}
