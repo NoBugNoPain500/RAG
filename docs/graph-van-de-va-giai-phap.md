@@ -215,12 +215,13 @@ Bài học: test tự viết chỉ bắt được lỗi mình đã nghĩ tới. 
 - Các ngưỡng (hub 5%, cụm tối đa 25, số cặp đề cử) là điểm bắt đầu hợp lý, chưa tinh chỉnh.
 - Graph có giúp trả lời tốt hơn so với chỉ dùng Qdrant hay không. Cần một bộ câu hỏi có đáp án để đo.
 
-**Chưa làm:** hiệu lực theo thời gian (luật cũ và luật mới cùng có mặt), và bước LLM viết câu trả lời cuối cùng.
+**Chưa làm:** hiệu lực theo thời gian (luật cũ và luật mới cùng có mặt).
 
 ## 12. Cách chạy và kiểm tra
 
 ```bash
 ./neo4j.sh start                        # ở thư mục gốc dự án
+./qdrant.sh start                       # khi .env có QDRANT_URL=http://localhost:6333
 cd src
 python -m vectorstore.index             # vector vào Qdrant
 python -m graph.build --dry-run         # xem khối lượng, chưa gọi gì

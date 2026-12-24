@@ -13,7 +13,7 @@ Các lệnh dưới đây dành cho Linux. Chạy lại lệnh nào cũng đư�
 
 - GPU NVIDIA, gõ `nvidia-smi` phải thấy GPU
 - Python 3.12 (đã thử với bản này; 3.15 chưa cài được `sentence-transformers`)
-- Docker hoặc Podman, để chạy Neo4j. Không có, hoặc chỉ được SSH vào một container, thì làm theo `chay-tren-container.md`
+- Docker, để chạy Neo4j. Không có, hoặc chỉ được SSH vào một container, thì làm theo `chay-tren-container.md`
 - Khoảng 50 GB ổ đĩa trống và có Internet để tải model
 
 Chọn model theo **tổng** VRAM. Cột cuối là ước lượng, cách kiểm tra nằm ở bước 5.
@@ -70,7 +70,9 @@ Cả 21 tài liệu phải báo `ĐẠT`, tổng cộng 3283 chunk, trong đó 2
 EMBEDDING_MODE=cuda python -m vectorstore.index
 ```
 
-Kết quả đúng: `Xong: Qdrant có 3283 chunk.` Dữ liệu nằm trong thư mục `qdrant_data`, không cần server Qdrant.
+Kết quả đúng: `Xong: Qdrant có 3283 chunk.` Khi `QDRANT_URL=` để trống, dữ liệu nằm trong thư mục `qdrant_data`, không cần server Qdrant.
+
+Muốn chạy Qdrant bằng Docker: đặt `QDRANT_URL=http://localhost:6333` trong `.env`, chạy `./qdrant.sh start` ở thư mục gốc dự án rồi mới tạo vector. Dữ liệu khi đó nằm trong volume `graphrag_qdrant`.
 
 ## 5. Bật LLM và chạy thử 10 chunk
 

@@ -16,21 +16,23 @@ class LlmSettings:
     json_mode: str
     temperature: float | None
     api_key: str = field(default="", repr=False)
+    mode: str = "api"
 
 
-def load_llm_settings(env_file=ENV_FILE, environ=None, need_key=True):
+def load_llm_settings(env_file=ENV_FILE, environ=None, need_key=True, mode=None, model=None):
+    """mode, model: ghi đè LLM_MODE và tên model trong env, dùng khi đổi LLM lúc đang chạy."""
     get = env_reader(env_file, environ)
-    where = get("LLM_MODE", "api").strip().lower()
+    where = (mode or get("LLM_MODE", "api")).strip().lower()
     if where == "api":
         key = get("LLM_API_KEY").strip()
         if need_key and not key:
             raise ConfigError("LLM_MODE=api cần có LLM_API_KEY")
         url_name, base = "LLM_BASE_URL", get("LLM_BASE_URL", "https://api.openai.com/v1")
-        model = get("LLM_MODEL", "gpt-5.4-mini").strip()
+        model = model or get("LLM_MODEL", "gpt-5.4-mini").strip()
     elif where == "local":
         key = ""  # không bao giờ gửi key của dịch vụ ngoài tới máy chủ local
         url_name, base = "LLM_LOCAL_BASE_URL", get("LLM_LOCAL_BASE_URL", "http://localhost:11434/v1")
-        model = get("LLM_LOCAL_MODEL").strip()
+        model = model or get("LLM_LOCAL_MODEL").strip()
         if not model:
             raise ConfigError("LLM_MODE=local cần có LLM_LOCAL_MODEL")
     else:
@@ -38,9 +40,9 @@ def load_llm_settings(env_file=ENV_FILE, environ=None, need_key=True):
     base = base.strip().rstrip("/")
     if not re.match(r"https?://", base):
         raise ConfigError(f"{url_name} phải bắt đầu bằng http:// hoặc https://")
-    mode = get("LLM_JSON_MODE", "schema").strip().lower()
-    if mode not in ("schema", "object", "none"):
-        raise ConfigError(f"LLM_JSON_MODE={mode!r} không hợp lệ, chọn schema, object hoặc none")
+    json_mode = get("LLM_JSON_MODE", "schema").strip().lower()
+    if json_mode not in ("schema", "object", "none"):
+        raise ConfigError(f"LLM_JSON_MODE={json_mode!r} không hợp lệ, chọn schema, object hoặc none")
     try:
         concurrency = int(get("LLM_CONCURRENCY", "4"))
         timeout = float(get("LLM_TIMEOUT", "120"))
@@ -51,7 +53,7 @@ def load_llm_settings(env_file=ENV_FILE, environ=None, need_key=True):
     if concurrency < 1 or not timeout > 0:
         raise ConfigError("LLM_CONCURRENCY và LLM_TIMEOUT phải lớn hơn 0")
     return LlmSettings(model, base, concurrency, timeout,
-                       mode, temperature, key)
+                       json_mode, temperature, key, where)
 
 
 class LlmClient:
@@ -61,6 +63,19 @@ class LlmClient:
 
     def close(self):
         self.api.close()
+
+    def complete_text(self, system, user):
+        """Trả về câu trả lời dạng văn bản."""
+        payload = {"model": self.model, "messages": [{"role": "system", "content": system},
+                                                     {"role": "user", "content": user}]}
+        if self.settings.temperature is not None:
+            payload["temperature"] = self.settings.temperature
+        content = self._content(self.api.post("chat/completions", payload))
+        # Một số model local viết phần suy nghĩ lẫn vào câu trả lời.
+        text = re.sub(r"<think>.*?</think>", "", content, flags=re.S).strip()
+        if not text:
+            raise ApiError("LLM không trả lời: nội dung rỗng")
+        return text
 
     def complete_json(self, system, user, schema):
         """Trả về dict. JSON hỏng thì hỏi lại đúng một lần, kèm lý do."""

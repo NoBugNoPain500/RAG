@@ -326,7 +326,14 @@ python -m graph.search "Người lao động bị tai nạn lao động được
 python -m graph.search "Có những nhóm quy định nào về an toàn lao động?" --global
 ```
 
-Lệnh in ra các điều khoản và quan hệ tìm được. Phần LLM viết câu trả lời chưa được xây.
+Lệnh in ra các điều khoản và quan hệ tìm được. Để LLM viết câu trả lời, dùng chat:
+
+```bash
+python -m chat                # theo LLM_MODE trong .env
+python -m chat --llm local    # hoặc --llm api, thêm --model TÊN nếu cần
+```
+
+Trong lúc chat, gõ `/local [model]` hoặc `/api [model]` để đổi LLM mà không mất hội thoại. Chuyển sang `/api` thì hội thoại trước đó cũng được gửi ra dịch vụ ngoài.
 
 ### B7. Tải kết quả về máy mình
 
