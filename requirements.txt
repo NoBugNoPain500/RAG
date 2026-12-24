@@ -8,3 +8,6 @@ graspologic-native
 # Chỉ cần cho EMBEDDING_MODE=cpu hoặc cuda. Với cuda, cài bản PyTorch có CUDA
 # theo https://pytorch.org/get-started/locally/ trước khi cài dòng dưới.
 sentence-transformers
+# Rerank ColBERT (RERANK=colbert) dùng thêm:
+transformers
+threadpoolctl

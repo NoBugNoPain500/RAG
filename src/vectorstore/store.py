@@ -142,12 +142,28 @@ class ChunkStore:
         found = self.client.retrieve(self.collection, [point_id(chunk_id)])
         return found[0].payload if found else None
 
+    def get_many(self, chunk_ids):
+        """{chunk_id: chunk}, bỏ qua ID không có."""
+        ids = [point_id(i) for i in chunk_ids]
+        return {p.payload["chunk_id"]: p.payload for p in self.client.retrieve(self.collection, ids)} if ids else {}
+
+    def documents(self):
+        """{document_id: metadata của tài liệu}."""
+        out, offset = {}, None
+        while True:
+            points, offset = self.client.scroll(self.collection, limit=1000, offset=offset,
+                                                with_payload=["document_id", "file_metadata"])
+            for p in points:
+                out.setdefault(p.payload["document_id"], p.payload["file_metadata"])
+            if offset is None:
+                return out
+
     def search(self, text, dense, limit=5, document_id=None, mode="hybrid"):
-        """Trả về [(điểm, chunk)]. mode: hybrid | dense | sparse."""
+        """Trả về [(điểm, chunk)]. document_id: một ID hoặc danh sách ID. mode: hybrid | dense | sparse."""
         where = None
         if document_id:
-            where = models.Filter(must=[models.FieldCondition(
-                key="document_id", match=models.MatchValue(value=document_id))])
+            wanted = [document_id] if isinstance(document_id, str) else list(document_id)
+            where = models.Filter(must=[models.FieldCondition(key="document_id", match=models.MatchAny(any=wanted))])
         sparse = query_vector(text)
         sparse = models.SparseVector(indices=list(sparse), values=list(sparse.values()))
         queries = {"dense": list(map(float, dense)), "sparse": sparse}

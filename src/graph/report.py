@@ -26,7 +26,7 @@ def write_report(path, data):
     section("Lỗi khi gọi LLM", "Chạy lại graph.build để làm tiếp.", data["errors"])
     section("Cùng quan hệ nhưng khác giá trị",
             "Có thể là mâu thuẫn thật, hoặc chỉ khác điều kiện áp dụng. Graph giữ cả hai; "
-            "khi trả lời thì ưu tiên theo source_priority trong ontology.yaml.",
+            "khi trả lời thì nêu cả hai.",
             (f"**{name(fs[0]['source'])} –{fs[0]['type']}→ {name(fs[0]['target'])}**: " + "; ".join(
                 f"\"{f['value']}\"{' khi ' + f['condition'] if f['condition'] else ''} (`{f['chunk_id']}`)" for f in fs)
              for fs in data["value_conflicts"]))

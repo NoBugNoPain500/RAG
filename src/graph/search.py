@@ -1,4 +1,6 @@
-"""Lấy ngữ cảnh cho câu hỏi, kết hợp Qdrant và Neo4j: python -m graph.search "câu hỏi"
+"""Xem thử graph tìm được gì: python -m graph.search "câu hỏi"
+
+Ngữ cảnh thật mà chat dùng nằm ở python -m retrieval.
 
 local:  câu hỏi về quy định cụ thể. Qdrant tìm chunk gốc, graph mở rộng ra điều khoản liên quan.
 global: câu hỏi tổng quan. Tìm trong báo cáo community.
@@ -104,7 +106,7 @@ def local_context(question, embedder, chunk_store, graph, limit=5, extra=4, fact
         rows += graph.query(PREFERRED, ids=[r["id"] for r in rows], documents=list(priority))
     apply_priority(rows, priority)
     for r in [b for r in rows for b in r["better"]][:extra]:
-        add(r["chunk_id"], r["citation"], r["content"], "nguồn được ưu tiên, ghi giá trị khác")
+        add(r["chunk_id"], r["citation"], r["content"], "nguồn khác, ghi giá trị khác")
 
     # Điều khoản bị thiếu: tìm nội dung thay thế đang có, và nói rõ đó không phải nguyên văn.
     missing = graph.query(MISSING, ids=ids)
@@ -128,17 +130,6 @@ def global_context(question, embedder, graph, limit=5):
     return graph.query(COMMUNITIES, vector=vector, model=embedder.settings.model, limit=limit)
 
 
-def rules(priority, titles):
-    """Quy tắc đi kèm ngữ cảnh, để LLM trả lời xử lý đúng chỗ khác nhau và chỗ thiếu."""
-    out = ["## Quy tắc khi trả lời"]
-    if priority:
-        names = " > ".join(titles.get(d, d) for d in priority)
-        out.append(f"- Các nguồn ghi khác nhau trong cùng điều kiện: trả lời theo {names} trước các nguồn khác, "
-                   "và nêu thêm giá trị ở nguồn còn lại.")
-    out.append("- Điều khoản ghi là còn thiếu: nói rõ chưa có dữ liệu, không tự đoán nội dung.")
-    return "\n".join(out) + "\n\n"
-
-
 def format_local(context):
     """Đoạn chữ sẵn sàng đưa vào prompt trả lời."""
     out = ["## Điều khoản"]
@@ -151,7 +142,7 @@ def format_local(context):
         if f["better"]:
             values = "; ".join(dict.fromkeys(
                 b["value"] + (f" khi {b['condition']}" if b["condition"] else "") for b in f["better"]))
-            out.append(f"  (nguồn được ưu tiên ghi khác: {values})")
+            out.append(f"  (nguồn khác ghi: {values})")
     if context["missing"]:
         out.append("\n## Được dẫn chiếu nhưng chưa có trong dữ liệu")
         out += [f"- {m['label']}, {m['name'] or 'văn bản'} ({m['document']}): {m['reason']}" for m in context["missing"]]
@@ -174,11 +165,10 @@ def main(argv=None):
         settings = load_settings()
         graph = GraphStore(load_neo4j_settings())
         priority = Ontology().priority
-        titles = {r["id"]: r["title"] for r in graph.query("MATCH (d:Document) RETURN d.id AS id, d.title AS title")}
         embedder = create_embedder(settings)
         if args.is_global:
             rows = global_context(args.question, embedder, graph, args.limit)
-            print(rows and rules(priority, titles) + format_global(rows) or "Chưa có community nào cho model embedding này, hãy chạy python -m graph.build")
+            print(rows and format_global(rows) or "Chưa có community nào cho model embedding này, hãy chạy python -m graph.build")
             return 0
         qdrant = load_qdrant_settings()
         client = open_client(qdrant)
@@ -186,7 +176,7 @@ def main(argv=None):
         if not chunk_store.exists():
             raise StoreError("chưa có dữ liệu Qdrant, hãy chạy python -m vectorstore.index")
         context = local_context(args.question, embedder, chunk_store, graph, args.limit, priority=priority)
-        print(rules(priority, titles) + format_local(context))
+        print(format_local(context))
         if context["stale"]:
             print(f"CẢNH BÁO: Qdrant có chunk mà Neo4j không có: {', '.join(context['stale'])}. "
                   "Hãy chạy lại graph.build và vectorstore.index.", file=sys.stderr)

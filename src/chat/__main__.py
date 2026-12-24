@@ -4,12 +4,11 @@ import logging
 import sys
 
 from api_client import ApiError
-from embedding import ConfigError, create_embedder, load_settings
-from graph.ontology import Ontology
-from graph.search import format_local, local_context, rules
-from graph.store import GraphStore, GraphStoreError, load_neo4j_settings
+from embedding import ConfigError
+from graph.store import GraphStoreError
 from llm import SwitchableLlm
-from vectorstore.store import ChunkStore, StoreError, load_qdrant_settings, open_client
+from retrieval.open import open_retriever
+from vectorstore.store import StoreError
 
 from .session import ChatSession
 
@@ -46,52 +45,39 @@ def main(argv=None):
     p.add_argument("--model", help="mặc định lấy tên model trong .env")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
-    opened = []
-
-    def keep(x):
-        opened.append(x)
-        return x
-
+    llm = None
     try:
-        llm = keep(SwitchableLlm(args.llm, args.model))
-        graph = keep(GraphStore(load_neo4j_settings()))
-        settings, qdrant = load_settings(), load_qdrant_settings()
-        chunks = ChunkStore(keep(open_client(qdrant)), qdrant.collection, settings)
-        if not chunks.exists():
-            raise StoreError("chưa có dữ liệu Qdrant, hãy chạy python -m vectorstore.index")
-        embedder = keep(create_embedder(settings))
-        priority = Ontology().priority
-        titles = {r["id"]: r["title"] for r in graph.query("MATCH (d:Document) RETURN d.id AS id, d.title AS title")}
-
-        def retrieve(question):
-            return rules(priority, titles) + format_local(
-                local_context(question, embedder, chunks, graph, priority=priority))
-
-        session = ChatSession(llm, retrieve)
-        print(f"Đang dùng: {llm.describe()}\n{HELP}")
-        while True:
-            try:
-                line = input("\nBạn: ").strip()
-            except (EOFError, KeyboardInterrupt):
-                print()
-                return 0
-            if line.lower() in ("/thoat", "/exit", "/quit"):
-                return 0
-            if line.startswith("/"):
-                print(command(line, llm))
-            elif line:
-                try:
-                    print("\nTrợ lý: " + session.ask(line))
-                except KeyboardInterrupt:
-                    print("\nĐã dừng câu này.")
-                except ERRORS as exc:
-                    print(f"LỖI: {exc}\nCó thể hỏi lại, hoặc đổi LLM bằng /local, /api.", file=sys.stderr)
+        llm = SwitchableLlm(args.llm, args.model)
+        with open_retriever(llm) as retriever:
+            session = ChatSession(llm, retriever)
+            print(f"Đang dùng: {llm.describe()}\n{HELP}")
+            return talk(session, llm)
     except ERRORS as exc:
         print(f"LỖI: {exc}", file=sys.stderr)
         return 1
     finally:
-        for x in reversed(opened):
-            x.close()
+        if llm:
+            llm.close()
+
+
+def talk(session, llm):
+    while True:
+        try:
+            line = input("\nBạn: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return 0
+        if line.lower() in ("/thoat", "/exit", "/quit"):
+            return 0
+        if line.startswith("/"):
+            print(command(line, llm))
+        elif line:
+            try:
+                print("\nTrợ lý: " + session.ask(line))
+            except KeyboardInterrupt:
+                print("\nĐã dừng câu này.")
+            except ERRORS as exc:
+                print(f"LỖI: {exc}\nCó thể hỏi lại, hoặc đổi LLM bằng /local, /api.", file=sys.stderr)
 
 
 if __name__ == "__main__":

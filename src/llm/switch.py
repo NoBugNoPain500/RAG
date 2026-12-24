@@ -29,8 +29,8 @@ class SwitchableLlm:
     def complete_text(self, system, user):
         return self._client.complete_text(system, user)
 
-    def complete_json(self, system, user, schema):
-        return self._client.complete_json(system, user, schema)
+    def complete_json(self, system, user, schema, quick=False):
+        return self._client.complete_json(system, user, schema, quick)
 
     def close(self):
         self._client.close()

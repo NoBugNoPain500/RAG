@@ -30,6 +30,8 @@ data/*.md ─► chunk ─► vector (Qdrant) ─► LLM đọc chunk ─► CSV
 
 Tất cả nằm trong `/workspace` vì chỉ thư mục này còn lại khi container bị tạo lại. Gõ `echo ~` để kiểm tra: nếu kết quả không phải `/workspace` thì thay đường dẫn trong các lệnh bên dưới. Dự án clone ở chỗ khác thì cũng thay `/workspace/Project/RAG`.
 
+Đã có bộ CSV rồi thì xem [chay-tu-csv.md](chay-tu-csv.md), không cần Ollama hay GPU lớn.
+
 ---
 
 ## A. Cài đặt lần đầu

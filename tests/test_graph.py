@@ -523,7 +523,7 @@ class Neo4jTest(PipelineTest):
         hit = next(c for c in self.chunks if c["chunk_id"] == "A__D1")
         context = search.local_context("nghỉ bao lâu", self.embedder, store, self.graph, facts=1, priority=["B"])
         self.assertIn("B__D2", {c["id"] for c in context["chunks"]})
-        self.assertIn("nguồn được ưu tiên ghi khác: 7 tháng", search.format_local(context))
+        self.assertIn("nguồn khác ghi: 7 tháng", search.format_local(context))
         [found] = search.global_context("chủ đề", self.embedder, self.graph)
         self.assertEqual(found["title"], "Chủ đề")
 

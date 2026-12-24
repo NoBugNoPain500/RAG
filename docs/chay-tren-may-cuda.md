@@ -5,7 +5,7 @@ data/*.md ─► chunking ─► Qdrant ─► LLM đọc chunk ─► CSV ─�
              bước 3      bước 4    bước 5, 6              bước 7   bước 8
 ```
 
-Dự án hiện dừng ở bước tìm ngữ cảnh cho câu hỏi. Phần LLM viết câu trả lời chưa có.
+Đã có bộ CSV từ máy khác thì xem [chay-tu-csv.md](chay-tu-csv.md), ngắn hơn nhiều. File đó cũng hướng dẫn phần rerank và chat.
 
 Các lệnh dưới đây dành cho Linux. Chạy lại lệnh nào cũng được: phần đã xong không làm lại.
 

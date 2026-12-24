@@ -140,12 +140,7 @@ Bài học: với văn bản pháp luật, **thiếu một cạnh tốt hơn có
 
 **Giải quyết.** Con số nằm trên từng `Fact`, cùng điều kiện và nguồn, không ghi đè. Báo cáo có mục "Cùng quan hệ nhưng khác giá trị". Graph không xóa bên nào, vì có khi đó là mâu thuẫn, có khi chỉ khác điều kiện.
 
-**Ưu tiên khi trả lời.** Chủ dự án chọn ưu tiên Nội quy công ty (`source_priority` trong `ontology.yaml`). Việc ưu tiên diễn ra lúc tìm kiếm, không phải lúc lưu, nên đổi ý không phải dựng lại graph:
-- Tìm thấy con số ở luật thì nội quy nói về cùng quan hệ cũng được kéo vào, kể cả khi Qdrant không tìm ra nó.
-- Con số của luật vẫn hiển thị, kèm ghi chú nội quy ghi khác.
-- Nội quy ghi "lần đầu 6 tháng, lần hai 7 tháng" và luật ghi 6 tháng thì không bị coi là mâu thuẫn, vì nội quy cũng có giá trị 6 tháng.
-
-Lưu ý: nội quy không được trái pháp luật. Nếu nội quy ghi *thấp hơn* mức luật định thì ưu tiên nội quy sẽ cho câu trả lời sai về pháp lý. Đó là lý do con số của luật luôn được giữ lại bên cạnh.
+**Khi trả lời.** Chủ dự án chọn **nêu cả hai** (đổi ngày 2026-12-24, trước đó ưu tiên nội quy). Nội quy có lợi hơn cho người lao động thì áp dụng nội quy. Nội quy kém có lợi hơn thì cảnh báo và trả lời theo luật, vì nội quy không được trái luật. Fact mà luật và nội quy ghi khác giá trị được đưa lên đầu phần quan hệ, kèm nguồn của cả hai bên. Bên có lợi hơn là do LLM so sánh khi trả lời, nên cần người đọc kiểm tra lại.
 
 ## 6. LLM trả lời sai
 
@@ -191,8 +186,12 @@ Vì sao không chỉ cập nhật phần thay đổi trong graph? Khi xóa một
 
 ## 9. Dùng graph khi trả lời câu hỏi
 
-- **Câu hỏi cụ thể** ("bị tai nạn lao động được bồi thường bao nhiêu?"): Qdrant tìm chunk khớp, sau đó graph thêm điều khoản được dẫn chiếu, các fact liên quan và chunk khác nói về cùng thực thể.
-- **Câu hỏi tổng quan** ("có những nhóm quy định nào về an toàn?"): không chunk đơn lẻ nào trả lời được, nên tìm trong báo cáo community.
+Chat dùng gói `src/retrieval/`, theo [hiểu câu hỏi](specs/03-hieu-cau-hoi.md) và [rerank, merge](specs/04-rerank-merge.md):
+
+- **Câu hỏi cụ thể**: Qdrant tìm chunk khớp, graph thêm điều khoản được dẫn chiếu và chunk nói về cùng thực thể, rồi tất cả được chấm lại chung.
+- **Câu hỏi tổng quan**: tìm trong báo cáo community, kèm vài điều khoản gốc để có căn cứ.
+
+`python -m retrieval "câu hỏi"` in đúng ngữ cảnh mà chat dùng. `python -m graph.search` chỉ để xem riêng graph tìm được gì.
 
 Vấn đề đã xử lý: Qdrant và Neo4j có thể lệch phiên bản. Hai bên dùng chung `chunk_id`, và lệnh tìm kiếm cảnh báo khi Qdrant có chunk mà Neo4j không có. Nó chưa phát hiện được trường hợp cùng ID nhưng nội dung đã đổi, nên hãy chạy cả hai bước sau mỗi lần chunking.
 
@@ -215,7 +214,7 @@ Bài học: test tự viết chỉ bắt được lỗi mình đã nghĩ tới. 
 - Các ngưỡng (hub 5%, cụm tối đa 25, số cặp đề cử) là điểm bắt đầu hợp lý, chưa tinh chỉnh.
 - Graph có giúp trả lời tốt hơn so với chỉ dùng Qdrant hay không. Cần một bộ câu hỏi có đáp án để đo.
 
-**Chưa làm:** hiệu lực theo thời gian (luật cũ và luật mới cùng có mặt).
+**Đã làm thêm:** hiệu lực theo thời gian, ở bước truy xuất: tính từ `effective_date`, `superseded_date` và `replaces`, không dựa vào `status`.
 
 ## 12. Cách chạy và kiểm tra
 
@@ -224,10 +223,13 @@ Bài học: test tự viết chỉ bắt được lỗi mình đã nghĩ tới. 
 ./qdrant.sh start                       # khi .env có QDRANT_URL=http://localhost:6333
 cd src
 python -m vectorstore.index             # vector vào Qdrant
+python -m vectorstore.colbert           # vector để rerank, khoảng 1 giờ trên CPU 4 nhân
 python -m graph.build --dry-run         # xem khối lượng, chưa gọi gì
 python -m graph.build --extract-only --limit 10   # thử 10 chunk, lấy rải đều
 python -m graph.build                   # làm hết và ghi Neo4j
-python -m graph.search "câu hỏi"        # thêm --global cho câu hỏi tổng quan
+python -m retrieval "câu hỏi"           # xem ngữ cảnh; thêm --global cho câu hỏi tổng quan
+python -m retrieval.evaluate            # chấm trên eval/cau-hoi.json
+python -m chat                          # hỏi đáp
 ```
 
 ### Đi qua CSV

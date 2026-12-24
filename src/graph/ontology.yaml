@@ -109,7 +109,8 @@ known_documents:
   45/2019/QH14: {name: Bộ luật Lao động 2019}
   13/2023/NĐ-CP: {name: Nghị định bảo vệ dữ liệu cá nhân 2023, replaced_by: 356/2025/NĐ-CP}
 
-# Khi các nguồn ghi khác nhau về cùng một quan hệ, tài liệu đứng trước được ưu tiên.
+# Chỉ dùng cho lệnh xem thử python -m graph.search. Chat không ưu tiên nguồn nào: nêu cả luật và nội quy.
+# Khi các nguồn ghi khác nhau về cùng một quan hệ, tài liệu đứng trước được kéo vào thêm.
 # Tài liệu không có trong danh sách xếp sau cùng. Đổi thứ tự có hiệu lực ngay, không cần dựng lại graph.
 source_priority: [VDL_NOIQUY_2026_08]
 

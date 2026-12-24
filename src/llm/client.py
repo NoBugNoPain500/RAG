@@ -56,6 +56,9 @@ def load_llm_settings(env_file=ENV_FILE, environ=None, need_key=True, mode=None,
                        json_mode, temperature, key, where)
 
 
+QUICK_TIMEOUT = 25  # giây
+
+
 class LlmClient:
     def __init__(self, settings, transport=None, **options):
         self.settings, self.model = settings, settings.model
@@ -77,8 +80,16 @@ class LlmClient:
             raise ApiError("LLM không trả lời: nội dung rỗng")
         return text
 
-    def complete_json(self, system, user, schema):
-        """Trả về dict. JSON hỏng thì hỏi lại đúng một lần, kèm lý do."""
+    def complete_json(self, system, user, schema, quick=False):
+        """Trả về dict. JSON hỏng thì hỏi lại đúng một lần, kèm lý do.
+
+        quick: cho bước phụ có cách thay thế, bỏ cuộc sớm thay vì bắt người dùng chờ.
+        """
+        options = {}
+        if quick:
+            options["attempts"] = 2
+            if self.settings.mode == "api":  # LLM trên máy vốn chậm, không ép thời gian
+                options["timeout"] = min(self.settings.timeout, QUICK_TIMEOUT)
         mode = self.settings.json_mode
         if mode != "schema":
             system += "\n\nChỉ trả về một JSON theo đúng JSON Schema sau:\n" + json.dumps(
@@ -94,7 +105,7 @@ class LlmClient:
             payload["response_format"] = {"type": "json_object"}
 
         for attempt in range(2):
-            content = self._content(self.api.post("chat/completions", payload))
+            content = self._content(self.api.post("chat/completions", payload, **options))
             try:
                 data = json.loads(re.sub(r"^\s*```(?:json)?|```\s*$", "", content))
                 if not isinstance(data, dict):
